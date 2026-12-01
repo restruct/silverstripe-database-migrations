@@ -67,8 +67,6 @@ class DatabaseMigrationExtension extends Extension
      */
     private static string $table_merge_mode = TableMergeHandler::MERGE_MODE_FILL_EMPTY;
 
-    // private static bool $migrations_run = false;
-    // private static bool $merges_run = false;
     # (#4) Run-state, not config: as private statics on a Configurable class they were also read
     # into the extension's config. Protected so the config layer leaves them alone.
     protected static bool $migrations_run = false;
@@ -79,9 +77,6 @@ class DatabaseMigrationExtension extends Extension
      */
     public function onBeforeBuild(): void
     {
-        // if (self::$migrations_run) {
-        //     return;
-        // }
         # (#4) That guard was set by the first build and never cleared, so every later build in the
         # same process (a test run, a long-running worker) skipped all migrations and merges. Both
         # build classes (DatabaseAdmin::doBuild() on SS5, DbBuild::doBuild() on SS6) fire
@@ -235,7 +230,6 @@ class DatabaseMigrationExtension extends Extension
                 $newCount = (int) DB::query("SELECT COUNT(*) FROM " . $conn->escapeIdentifier($newName))->value();
 
                 if ($newCount === 0) {
-                    // $obsoleteName = '_obsolete_' . $newName;
                     // A fixed name made RENAME TABLE fail (and dev/build abort) whenever an
                     // _obsolete_ copy was already there, e.g. on a restored or re-migrated database.
                     // Same counter scheme as TableMergeHandler::moveTableAside().
@@ -333,37 +327,11 @@ class DatabaseMigrationExtension extends Extension
                     continue;
                 }
 
-                // $columnType = $columnInfo['Type'];
-                // $nullable = $columnInfo['Null'] === 'YES' ? 'NULL' : 'NOT NULL';
-                // $default = $columnInfo['Default'] !== null
-                //     ? "DEFAULT " . $conn->quoteString($columnInfo['Default'])
-                //     : '';
-                //
-                // $sql = sprintf(
-                //     "ALTER TABLE %s CHANGE %s %s %s %s %s",
-                //     $conn->escapeIdentifier($tableName),
-                //     $conn->escapeIdentifier($oldColumn),
-                //     $conn->escapeIdentifier($newColumn),
-                //     $columnType,
-                //     $nullable,
-                //     $default
-                // );
-                # (#2) The CHANGE above was rebuilt from Type/Null/Default only, so a rename dropped
+                # (#2) The old CHANGE was rebuilt from Type/Null/Default only, so a rename dropped
                 # AUTO_INCREMENT and ON UPDATE (Extra), the column collation and its comment, and
                 # quoted expression defaults (CURRENT_TIMESTAMP became the string 'CURRENT_TIMESTAMP').
                 # RENAME COLUMN changes the name only and leaves the definition alone; servers that
                 # predate it get a CHANGE that repeats the column's own definition verbatim.
-                // $sql = $this->getRenameColumnSql($tableName, $columnInfo['Field'], $newColumn);
-                // if ($sql === null) {
-                //     DB::alteration_message(
-                //         "WARNING: Could not read the definition of {$tableName}.{$oldColumn} - column not renamed",
-                //         'error'
-                //     );
-                //     continue;
-                // }
-                //
-                // DB::alteration_message("Renaming column: {$tableName}.{$oldColumn} -> {$newColumn}", 'changed');
-                // DB::query($sql);
                 # The SQL is now built AND run in renameColumn(): the CHANGE fallback has to execute
                 # under the same sql_mode its definition was read in (see there).
                 DB::alteration_message("Renaming column: {$tableName}.{$oldColumn} -> {$newColumn}", 'changed');
@@ -566,7 +534,6 @@ class DatabaseMigrationExtension extends Extension
 
         # MySQL added RENAME COLUMN in 8.0.3 (bugs.mysql.com #32497, "fixed in 8.0.3"); 8.0.0-8.0.2
         # were development milestones. Percona Server and Aurora MySQL report MySQL's numbering.
-        // return version_compare($matches[1], '8.0.0', '>=');
         return version_compare($number, '8.0.3', '>=');
     }
 

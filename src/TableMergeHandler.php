@@ -345,36 +345,9 @@ class TableMergeHandler
         DB::query($sql);
         $inserted = DB::affected_rows();
 
-        // Copy source values onto same-ID target rows (overwrites; only when nothing was inserted and more than one column pair)
-        // was: Update existing records where target columns are empty/null
-        # (#3) Replaced by the merge_mode update above, which runs on every merge with same-ID rows.
-        // if ($inserted === 0 && count($columnPairs) > 1) {
-        //     $this->updateExistingRecords($source, $target, $columnPairs);
-        // }
-
         if ($inserted > 0) {
             DB::alteration_message("{$target}: inserted {$inserted} record(s)", 'notice');
         }
-
-        // Partial overlap: some rows were inserted, so the same-ID update above did not run and the
-        // source values of the rows that already existed in the target were dropped. Say so, loudly,
-        // rather than letting the merge look complete. (Whether they should be merged is an open
-        // design question for 1.0; the write behaviour is deliberately unchanged here.)
-        # (#3) Settled: same-ID rows are now always merged (per merge_mode, above), so no rows are
-        # dropped any more and this warning would be false.
-        // if ($inserted > 0 && $existing > 0) {
-        //     DB::alteration_message(
-        //         sprintf(
-        //             'TableMerge: %s -> %s: %d source row(s) already exist in %s by ID and were NOT updated'
-        //             . ' (existing rows are only updated when a merge inserts nothing)',
-        //             $source,
-        //             $target,
-        //             $existing,
-        //             $target
-        //         ),
-        //         'error'
-        //     );
-        // }
     }
 
     /**

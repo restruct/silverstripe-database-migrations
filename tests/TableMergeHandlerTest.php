@@ -78,7 +78,6 @@ class TableMergeHandlerTest extends SapphireTest
         DB::query('INSERT INTO "DbmBanner" VALUES (1, \'src1\', \'e1\')');
         DB::query('INSERT INTO "DbmHero" VALUES (1, \'dst1\', \'old\')');
 
-        // $merged = TableMergeHandler::create()->runTableMerges(['DbmBanner' => ['target' => 'DbmHero']]);
         $merged = TableMergeHandler::create()->runTableMerges([
             'DbmBanner' => ['target' => 'DbmHero', 'merge_mode' => TableMergeHandler::MERGE_MODE_OVERWRITE],
         ]);
@@ -120,11 +119,6 @@ class TableMergeHandlerTest extends SapphireTest
         // What is written is unchanged: new rows inserted, the existing row left as it was
         $this->assertSame(['dst1', 'src2', 'src3'], $this->column('DbmHero', 'Title'));
         $this->assertSame(['old', 'e2', 'e3'], $this->column('DbmHero', 'Extra'));
-        // The warning is an error-type message naming both tables and the skipped count
-        // $this->assertStringContainsString(
-        //     '! TableMerge: DbmBanner -> DbmHero: 1 source row(s) already exist in DbmHero by ID and were NOT updated',
-        //     $output
-        // );
         # (#3) No rows are skipped any more: a notice names the same-ID rows and the mode instead
         $this->assertStringNotContainsString('were NOT updated', $output);
         $this->assertStringContainsString(
@@ -171,7 +165,6 @@ class TableMergeHandlerTest extends SapphireTest
         DB::quiet(false);
         ob_start();
         try {
-            // TableMergeHandler::create()->runTableMerges(['DbmBanner' => ['target' => 'DbmHero']]);
             TableMergeHandler::create()->runTableMerges([
                 'DbmBanner' => ['target' => 'DbmHero', 'merge_mode' => TableMergeHandler::MERGE_MODE_OVERWRITE],
             ]);
@@ -361,10 +354,8 @@ class TableMergeHandlerTest extends SapphireTest
         ]);
 
         $this->assertSame(['b1', 'b2'], $this->column('DbmHero', 'Title'));
-        // $this->assertSame(['0', '12'], array_map('strval', $this->column('DbmHero', 'HeroImageID')));
         $this->assertSame(['11', '12'], array_map('strval', $this->column('DbmHero', 'HeroImageID')));
         $this->assertSame(['b1 live'], $this->column('DbmHero_Live', 'Title'));
-        // $this->assertSame(['0'], array_map('strval', $this->column('DbmHero_Live', 'HeroImageID')));
         $this->assertSame(['11'], array_map('strval', $this->column('DbmHero_Live', 'HeroImageID')));
     }
 
@@ -385,10 +376,6 @@ class TableMergeHandlerTest extends SapphireTest
             $this->fail('an unknown merge_mode was accepted');
         } catch (InvalidArgumentException $e) {
             # (#3) The list of valid modes gained skip on purpose (2026-11-09, mic)
-            // $this->assertSame(
-            //     "TableMerge: table_merges.DbmOther.merge_mode is 'replace', must be one of: fill_empty, overwrite",
-            //     $e->getMessage()
-            // );
             $this->assertSame(
                 "TableMerge: table_merges.DbmOther.merge_mode is 'replace', must be one of: fill_empty, overwrite, skip",
                 $e->getMessage()
